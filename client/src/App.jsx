@@ -2,6 +2,8 @@ import { useState, useRef } from "react";
 import axios from "axios";
 import "./App.css";
 
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
 function App() {
   const [formData, setFormData] = useState({
     name: "",
@@ -81,7 +83,7 @@ function App() {
         reqHeaders["x-api-key"] = apiKey.trim();
       }
 
-      const response = await axios.post("http://localhost:5000/generate", data, {
+      const response = await axios.post(`${API_URL}/generate`, data, {
         headers: reqHeaders,
       });
 
@@ -130,7 +132,7 @@ Sincerely,
   const downloadPdf = async () => {
     if (!coverLetter) return;
     try {
-      const response = await axios.post("http://localhost:5000/download-pdf", {
+      const response = await axios.post(`${API_URL}/download-pdf`, {
         letter: coverLetter
       }, {
         responseType: "blob"
