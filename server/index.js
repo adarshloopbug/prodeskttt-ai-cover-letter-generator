@@ -49,6 +49,10 @@ Sincerely,
 **${name}**`;
 };
 
+app.get("/", (req, res) => {
+  res.send("AI Cover Letter Generator Server is Running!");
+});
+
 app.post("/generate", upload.single("resume"), async (req, res) => {
   let tempFilePath = null;
   try {
