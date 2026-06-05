@@ -5,6 +5,7 @@ const multer = require("multer");
 const pdfParse = require("pdf-parse");
 const PDFDocument = require("pdfkit");
 const fs = require("fs");
+const os = require("os");
 const { GoogleGenerativeAI } = require("@google/generative-ai");
 
 dotenv.config();
@@ -13,12 +14,12 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Set up upload directory
-const uploadDir = "./uploads";
-if (!fs.existsSync(uploadDir)) {
+// Set up upload directory (using os.tmpdir() on Vercel)
+const uploadDir = process.env.VERCEL ? os.tmpdir() : "./uploads";
+if (!process.env.VERCEL && !fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir);
 }
-const upload = multer({ dest: "uploads/" });
+const upload = multer({ dest: uploadDir });
 
 // Initialize Gemini API
 let genAI = null;
@@ -49,11 +50,11 @@ Sincerely,
 **${name}**`;
 };
 
-app.get("/", (req, res) => {
+app.get(["/", "/api"], (req, res) => {
   res.send("AI Cover Letter Generator Server is Running!");
 });
 
-app.post("/generate", upload.single("resume"), async (req, res) => {
+app.post(["/generate", "/api/generate"], upload.single("resume"), async (req, res) => {
   let tempFilePath = null;
   try {
     const { name, role, company, skills, jobDescription } = req.body;
@@ -100,7 +101,15 @@ app.post("/generate", upload.single("resume"), async (req, res) => {
 
     // Check if we should use live Gemini API or simulation
     if (activeGenAI) {
-      const modelsToTry = ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-1.5-pro", "gemini-2.0-flash"];
+      const modelsToTry = [
+        "gemini-3.5-flash",
+        "gemini-3.1-pro",
+        "gemini-2.5-flash",
+        "gemini-2.5-pro",
+        "gemini-2.0-flash",
+        "gemini-1.5-pro",
+        "gemini-1.5-flash"
+      ];
       const prompt = `
 You are an expert career coach and professional writer. Write a tailored, persuasive, and modern cover letter.
 
@@ -162,7 +171,7 @@ Writing Guidelines:
   }
 });
 
-app.post("/download-pdf", (req, res) => {
+app.post(["/download-pdf", "/api/download-pdf"], (req, res) => {
   try {
     const { letter } = req.body;
     if (!letter) {
@@ -224,6 +233,10 @@ app.post("/download-pdf", (req, res) => {
 
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+}
+
+module.exports = app;
